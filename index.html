@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>@iniproses — Content Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body,#root{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:#f8f7f4;color:#1a1a1a}
+button{cursor:pointer;border:none;background:none;font-family:inherit;transition:all .15s}
+textarea,input,select{font-family:inherit;outline:none}
+.sb::-webkit-scrollbar{width:4px;height:4px}
+.sb::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:99px}
+.sb::-webkit-scrollbar-track{background:transparent}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.sp{animation:spin 1s linear infinite;display:inline-block}
+.au{animation:fadeUp .22s ease forwards}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef}=React;
+
+/* ── CONFIG ── */
+const API_KEY="AIzaSyBd5188gjOFOAY70RZgOJrPwkNftcNKBVE";
+const MODEL="gemini-2.5-flash";
+const EP=`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
+
+/* ── KNOWLEDGE BASE ── */
+const HOOK_KB=`9 TIPE HOOK VIRAL (300+ Viral Hook & Copywriting Formula):
+1.POSITIVE HOOK–fokus nilai/solusi/impian: "Ini rahasia [hal positif]","semenjak [X] jadi [hal positif]"
+2.NEGATIVE HOOK–pain point/kebiasaan buruk: "udah rajin [X] tapi [negatif]?","Stop [X], coba [solusi]"
+3.PROBLEM HOOK–tembak masalah spesifik: "[langsung sebut problem]","siapa yang sering [problem]"
+4.BENEFIT/RESULT HOOK–janjikan hasil instan: "kata siapa [status] ga bisa [hasil]","cara [goals tinggi] cuma [effort rendah]"
+5.FOMO HOOK–takut tertinggal: "wajib punya [ini]","udah gak jaman [X lama]"
+6.EMOTION HOOK–validasi emosi: "Jangan ngaku sayang kalau belum [X]","Pernah ngerasa [emosi negatif]?"
+7.SOCIAL PROOF HOOK–angka/data/validasi: "udah [jumlah] orang","sudah dipakai [big figure]"
+8.DISCOVERY HOOK–ungkap fakta baru: "Baru tau ada [X] yang [manfaat]","Ternyata [X] bisa [fungsi unik]!"
+9.FEATURE HOOK–tawarkan solusi langsung: "Ini dia [X] yang bisa [fungsi unik]","[X] ini bisa [fitur] tanpa [obstacle]"`;
+
+const FORMULA_KB=`21 FORMULA COPYWRITING SHORT VIDEO:
+1.REGULAR(Intro→Product→CTA) 2.P-A-S(Problem→Agitate→Solution) 3.A-I-D-A(Awareness→Interest→Desire→Action)
+4.B-A-B(Before→After→Bridge) 5.F-A-B(Feature→Advantage→Benefit) 6.3-U(Useful→Urgent→Unique)
+7.3-P(Problem→Promise→Prove) 8.3 REASON WHY 9.3-S(Star→Story→Solution)
+10.F-S-S(Feature→Solution→Solution) 11.S-I-P(Solution→Impact→Problem) 12.A-P-S(Attention→Problem→Solution)
+13.A-S-S(Attention→Story→Solution) 14.P-S-S(Problem→Statistik→Solution) 15.H-S-A(HappyCustomer→Story→Action)
+16.N-P-S(Niche→Problem→Solution) 17.P-G-S(Problem→Grouping→Solution) 18.P-B-U(Promotion→Benefit→Urgency)
+19.OPPOSITE(Hal kebalikan→penasaran) 20.F-G-S(Failed→Growth→Success) 21.STORYTELLING/YAPPING(OpeningScene→Konflik→PlotTwist→Insight→CTANatural)`;
+
+const NICHE=`PERSONA @iniproses: Konsultan pernikahan, edukasi relationship & pranikah. Audiens Gen-Z 18-28th (single/mau nikah/sudah menikah). Gaya: kasual, hangat, ngobrol, pakai "aku"&"kamu". Produk: E-book "Obrolan Dewasa"→CTA komen "sekufu". Topik: love language, attachment style, toxic patterns, red flags, green flags, sekufu, marriage readiness.`;
+const SYS=`WAJIB gaya bahasa natural, hangat, ngobrol. Pakai "aku"&"kamu". Jangan kaku/menggurui. ${NICHE}`;
+
+/* ── CONSTANTS ── */
+const HOOKS=['Positive Hook','Negative Hook','Problem Hook','Benefit/Result Hook','FOMO Hook','Emotion Hook','Social Proof Hook','Discovery Hook','Feature Hook'];
+const FORMULAS=['Regular Formula','P-A-S Formula','A-I-D-A Formula','B-A-B Formula','F-A-B Formula','3-U Formula','3-P Formula','3 Reason Why','3-S Formula','F-S-S Formula','S-I-P Formula','A-P-S Formula','A-S-S Formula','P-S-S Formula','H-S-A Formula','N-P-S Formula','P-G-S Formula','P-B-U Formula','Opposite Formula','F-G-S Formula','Storytelling/Yapping'];
+const FUNNELS=['TOFU','MOFU','BOFU'];
+const SLIDES=['Auto','3 Slide','5 Slide','7 Slide','10 Slide','15 Slide'];
+const VSTYLES=[
+  'Hand-Drawn Sketchbook (Diary)',
+  'Minimalist Corporate (Clean)',
+  'Retro Y2K (Gen-Z Playful)',
+  'Dark Mode Elegance (Mewah)',
+  'Aesthetic Pastel (Soft & Warm)',
+  '3D Pixar (Colorful & Fun)',
+  '3D Clay (Soft Sculpt Pastel)',
+  '3D Glassmorphism (Modern)',
+  'Anime Illustration (Japan Style)',
+  'Flat Design Modern'
+];
+const PARTS=['judul','hook','foreshadow','body','payoff','cta'];
+const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const DAYS_SHORT=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const NAV=[
+  {id:'raw',ic:'✏️',lb:'1. Tulisan Mentah'},
+  {id:'angles',ic:'🎯',lb:'2. Content Angles'},
+  {id:'script',ic:'📝',lb:'3. Script Builder',badge:'PRO'},
+  {id:'caption',ic:'💬',lb:'4. Caption Gen'},
+  {id:'igstory',ic:'📱',lb:'5. Ide IG Story'},
+  {id:'carousel',ic:'🎠',lb:'6. Carousel Builder'},
+  {id:'validation',ic:'🛡️',lb:'7. Counter-Check'},
+  {id:'video',ic:'🎬',lb:'8. Video Analyzer',badge:'NEW'},
+  {id:'planner',ic:'📋',lb:'Ide Konten (Tabel)',sec:'m'},
+  {id:'history',ic:'🕐',lb:'History Log',sec:'m'},
+];
+
+/* ── STYLE DETAIL MAP for Carousel ── */
+const STYLE_DETAIL={
+  'Hand-Drawn Sketchbook (Diary)':{
+    declaration:'Hand-Drawn Sketchbook Aesthetic',
+    palette:'Warm kraft cream #f5f0e8 background, sepia amber #8b6914 ink strokes, ivory white text blocks, coffee-stain ochre #c4922a accents',
+    typography:'Caveat (handwritten, imperfect letterforms) for titles + Lato for body, mixed scale for organic feel',
+    material:'Fine-grained warm paper texture with subtle coffee-stain edges, torn paper border fragments, pencil dust at corners',
+    mood:'Warm, intimate, journaling aesthetic — like reading someone\'s private diary'
+  },
+  'Minimalist Corporate (Clean)':{
+    declaration:'Ultra-Minimalist Corporate Design',
+    palette:'Pure white #ffffff background, single gold #c9a96e accent, charcoal #1a1a1a text, platinum #e8e8e8 grid lines',
+    typography:'IBM Plex Sans (precise, technical) for body + Playfair Display (authoritative) for titles, mathematical spacing',
+    material:'Matte smooth coated paper, zero texture, thin 0.5px rule lines only',
+    mood:'Authoritative, clinical precision — like a premium consulting report'
+  },
+  'Retro Y2K (Gen-Z Playful)':{
+    declaration:'Y2K Retro-Futuristic Aesthetic',
+    palette:'Chrome holographic gradient background, neon pink #ff6ec7 + electric blue #00d4ff + lime green #c8ff00, black outlines',
+    typography:'Boogaloo (bold bubble) for headlines + Space Grotesk for body, mixed weights',
+    material:'CRT scanline texture overlay, holographic chrome metallic sheen, glitch-distortion fragments at corners',
+    mood:'High energy, irreverent Gen-Z nostalgia — maximalist and unapologetically loud'
+  },
+  'Dark Mode Elegance (Mewah)':{
+    declaration:'Premium Dark Elegance Aesthetic',
+    palette:'Deep charcoal #0d0d0d background, rose gold #c9a96e metallic accents, warm white #f5f0e8 text, emerald #1a3a2a subtle bg zones',
+    typography:'Cormorant Garamond (luxury serif) for titles + Raleway (elegant sans) for body, generous tracking',
+    material:'Crushed velvet texture, soft bokeh particle lights at edges, thin 1px rose gold frame border',
+    mood:'Sophisticated luxury, editorial fashion magazine aesthetic — aspirational and intimate'
+  },
+  'Aesthetic Pastel (Soft & Warm)':{
+    declaration:'Soft Pastel Romantic Aesthetic',
+    palette:'Blush #fde8e8 background, lavender #e8e0f8 and mint #d4f0e8 zones, dusty rose #c9929e text accents',
+    typography:'Playfair Display (romantic serif) for titles + Nunito (rounded, approachable) for body',
+    material:'Soft grain paper texture, delicate floral watercolor border elements at corners, dreamy gaussian glow',
+    mood:'Gentle, romantic, feminine warmth — like a beautiful handwritten letter'
+  },
+  '3D Pixar (Colorful & Fun)':{
+    declaration:'Pixar-Quality 3D Render Aesthetic',
+    palette:'Vibrant saturated palette: coral #FF6B35 + teal #4ECDC4 + warm yellow #FFE66D + sky blue #74C0FC, white highlight zones',
+    typography:'Fredoka One (rounded, friendly 3D-look) for titles + Nunito Bold for body, slight letterpress shadow',
+    material:'Subsurface scattering on all rounded surfaces, dramatic three-point studio lighting, depth-of-field bokeh background, Pixar-quality micro-texture on every element',
+    mood:'Joyful, cinematic storytelling energy — warm and universally appealing like a Pixar opening scene'
+  },
+  '3D Clay (Soft Sculpt Pastel)':{
+    declaration:'Claymation 3D Sculpt Aesthetic',
+    palette:'Soft peach clay #f9c5a1 + baby blue clay #b8d4f0 + mint clay #a8e6cf + blush #f8b4c0, warm cream #fdf6f0 base',
+    typography:'Baloo 2 (playful, puffy) for titles + Nunito for body, slightly inflated letterforms',
+    material:'ALL elements — icons, text boxes, borders, characters — rendered as tactile soft modelling clay with fingerprint-soft edges, round puffy inflated shapes, warm overhead studio key light with soft fill shadows',
+    mood:'Tactile, handmade warmth — like the world is made of soft sculpting clay'
+  },
+  '3D Glassmorphism (Modern)':{
+    declaration:'3D Glassmorphism Aesthetic',
+    palette:'Gradient mesh background purple #7c3aed to teal #0891b2, frosted white glass panels at 85% opacity, neon glow edge lighting',
+    typography:'Inter (clean, modern) for body + Sora (geometric) for titles, white on frosted glass',
+    material:'Frosted glass panels with 8px gaussian blur backdrop, white 1px glass borders at 20% opacity, floating 3D card depth with cast shadow, neon edge ambient glow',
+    mood:'Futuristic, clean tech aesthetic — like premium iOS design meets cyberpunk'
+  },
+  'Anime Illustration (Japan Style)':{
+    declaration:'Clean Anime / Manga Illustration Aesthetic',
+    palette:'Sky gradient background (soft blue to white), cel-shaded flat fills: sakura pink #ffb7c5 + sky blue #87ceeb + grass green #90ee90, bold black #000 outlines',
+    typography:'Nunito ExtraBold (clean, manga-inspired) for titles + Source Han Sans for body, crisp anti-aliased',
+    material:'Cel-shading with 2-tone flat fills, bold 2px black outline on all elements, halftone dot pattern background zones, speed-line radial accents on key elements',
+    mood:'Energetic, expressive storytelling — casual anime slice-of-life warmth'
+  },
+  'Flat Design Modern':{
+    declaration:'Bold Modern Flat Design Aesthetic',
+    palette:'Coral #FF6B6B + teal #4ECDC4 + warm yellow #FFE66D primary palette, pure white #ffffff panels, dark slate #2d3436 text',
+    typography:'Montserrat ExtraBold for titles + Poppins Medium for body, geometric precision',
+    material:'Zero shadows, zero gradients, pure flat vector shapes, 2px outline icon style, bold geometric color blocks',
+    mood:'Clean, decisive, contemporary — confident modernist graphic design'
+  }
+};
+
+/* ── CAROUSEL PROMPT BUILDER ── */
+function buildCarouselPrompt(script, cfg, hookType){
+  const sd=STYLE_DETAIL[cfg.style]||STYLE_DETAIL['Hand-Drawn Sketchbook (Diary)'];
+  return `You are an expert AI Image Prompt Engineer specializing in structured infographic carousel prompts for Instagram.
+
+Create a COMPLETE, HIGHLY DETAILED image generation prompt blueprint for EVERY slide of this carousel.
+Format each slide exactly like a professional infographic design blueprint.
+
+=== GLOBAL DESIGN SYSTEM ===
+**ASPECT RATIO:** 1:1 (Square Instagram)
+**STYLE:** ${sd.declaration}
+**PALETTE:** ${sd.palette}
+**TYPOGRAPHY:** ${sd.typography}
+**MATERIAL & TEXTURE:** ${sd.material}
+**VISUAL MOOD:** ${sd.mood}
+**CHARACTER DESIGN:** Perempuan berkerudung & laki-laki berkacamata (faceless silhouette, casual modern Indonesia)
+**BRAND MARK:** "@iniproses" appears in footer of every slide
+
+=== AI OUTPUT COMPLIANCE (apply to ALL slides) ===
+- Enable Advanced Text Rendering: all Bahasa Indonesia text MUST be crisp, legible, zero typos
+- FORBIDDEN — do NOT render these as visible text in the image: "SECTION:", "REGION:", "VISUAL:", "TEXT:", "LAYOUT:", "GRID:", "STYLE:", "COMPLIANCE:", "BLUEPRINT:"
+- Resolution: 2K high-definition output
+- Visual Hierarchy: Main title largest → section text medium → footnote smallest
+- ALL content panels must feel visually complete with no empty white space
+
+---
+
+JUMLAH SLIDE: ${cfg.slideCount === 'Auto' ? 'Tentukan jumlah optimal sesuai kepadatan script (minimum 5, maksimum 12)' : cfg.slideCount}
+HOOK TYPE SLIDE 1: ${hookType}
+
+SCRIPT ACUAN:
+${script}
+
+---
+
+Untuk setiap slide, tulis blueprint dengan format PERSIS seperti ini:
+
+=== SLIDE [N] of [TOTAL] — [NAMA/FUNGSI SLIDE] ===
+
+**ASPECT RATIO:** 1:1 Square
+**STYLE:** ${sd.declaration}
+
+**VISUAL & BRAND CONSISTENCY:**
+- Palette: [warna spesifik untuk slide ini dari design system]
+- Typography: [font choices untuk slide ini]
+- Character presence: [ada di posisi mana, ekspresi/pose apa]
+- Texture/material: [detail material untuk slide ini]
+
+**SECTION HEADER — Top 15%:**
+- Visual composition: [instruksi dekorasi/ornamen header]
+- Text: "[TEKS HEADER — judul slide atau nomor]"
+- Styling note: [ukuran, weight, warna teks header]
+
+**SECTION CONTENT — Middle 75%:**
+- Layout structure: [instruksi layout: centered/grid/split-column/story-panel]
+- Main visual: [deskripsi SANGAT DETAIL ilustrasi/karakter/icon utama]
+- Text copy: "[TEKS KONTEN UTAMA — adaptasi dari script, langsung dalam Bahasa Indonesia]"
+- Supporting visuals: [icon, dekorasi, elemen pendukung dan posisinya]
+- Emotional cue: [warm/curious/serious/playful/inspiring/empathetic]
+
+**SECTION FOOTER — Bottom 10%:**
+- Text: "@iniproses"
+- Visual: [ornamen/dekorasi footer sesuai style system]
+
+**RENDERING REQUIREMENTS:**
+- Text accuracy: [kata kunci teks terpenting yang HARUS terbaca jelas]
+- Key visual: [elemen visual terpenting yang menentukan mood slide ini]
+
+---
+
+Buat setiap slide secara LENGKAP. Slide 1 = COVER yang paling eye-catching dan hook-nya kuat. Setiap slide harus memiliki visual narrative yang menyambung dari slide sebelumnya.`;
+}
+
+/* ── HELPERS ── */
+const ls={
+  get:(k,d)=>{try{const v=localStorage.getItem(k);return v!=null?JSON.parse(v):d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+const nowStr=()=>new Date().toLocaleString('id-ID',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ARR3={type:"OBJECT",properties:{opsi:{type:"ARRAY",items:{type:"STRING"}}},required:["opsi"]};
+const SCRIPT_SCH={type:"OBJECT",properties:{judul:{type:"STRING"},hook:{type:"STRING"},foreshadow:{type:"STRING"},body:{type:"STRING"},payoff:{type:"STRING"},cta:{type:"STRING"}},required:PARTS};
+
+async function callGemini(prompt, sys, schema=null, extraParts=null){
+  const parts=extraParts?[...extraParts,{text:prompt}]:[{text:prompt}];
+  const body={contents:[{parts}],systemInstruction:{parts:[{text:sys}]}};
+  if(schema) body.generationConfig={responseMimeType:"application/json",responseSchema:schema};
+  const r=await fetch(EP,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e?.error?.message||`HTTP ${r.status}`);}
+  return r.json();
+}
+const gtext=r=>r?.candidates?.[0]?.content?.parts?.[0]?.text||'';
+const pj=(t,d)=>{try{return JSON.parse(t)}catch{return d}};
+
+/* ════════════════ APP ════════════════ */
+function App(){
+  const[tab,setTab]=useState('raw');
+  const[sideOpen,setSideOpen]=useState(false);
+  const[rawText,setRawText]=useState('');
+  const[angle,setAngle]=useState('');
+  const[hook,setHook]=useState('Problem Hook');
+  const[formula,setFormula]=useState('B-A-B Formula');
+  const[funnel,setFunnel]=useState('TOFU');
+  const[carCfg,setCarCfg]=useState({slideCount:'Auto',style:'Hand-Drawn Sketchbook (Diary)'});
+  const[outs,setOuts]=useState({angles:'',script:'',caption:'',igstory:'',carousel:'',validation:''});
+  const[parts,setParts]=useState({judul:'',hook:'',foreshadow:'',body:'',payoff:'',cta:''});
+  const[partOpts,setPartOpts]=useState({judul:[],hook:[],foreshadow:[],body:[],payoff:[],cta:[]});
+  const[capOpts,setCapOpts]=useState([]);
+  const[stOpts,setStOpts]=useState([]);
+  const[loading,setLoading]=useState(false);
+  const[loadTxt,setLoadTxt]=useState('');
+  const[partLoad,setPartLoad]=useState(null);
+  const[toast,setToast]=useState(null);
+  const[cb,setCb]=useState({});
+  // Counter-check revise
+  const[revised,setRevised]=useState('');
+  const[revLoading,setRevLoading]=useState(false);
+  // Video
+  const[vidInput,setVidInput]=useState('');
+  const[vidFile,setVidFile]=useState(null);
+  const[vidAnalysis,setVidAnalysis]=useState('');
+  const[vidRemake,setVidRemake]=useState('');
+  const[vidCap,setVidCap]=useState('');
+  const[vidStory,setVidStory]=useState('');
+  const[vidCheck,setVidCheck]=useState('');
+  const[vidRevised,setVidRevised]=useState('');
+  const[vidLoading,setVidLoading]=useState(false);
+  const[vidStep,setVidStep]=useState('idle');
+  const fileRef=useRef();
+  // Planner
+  const[planner,setPlanner]=useState(()=>ls.get('ip_planner',[]));
+  const[planView,setPlanView]=useState('table');
+  const[calDate,setCalDate]=useState(()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}});
+  const[planForm,setPlanForm]=useState({judul:'',jadwal:'',status:'Draft',kategori:'Reels'});
+  const[reviewItem,setReviewItem]=useState(null);
+  const[reviewTab,setReviewTab]=useState('script');
+  const[editDateId,setEditDateId]=useState(null);
+  // History - ONLY raw text + video analyzer
+  const[rawHist,setRawHist]=useState(()=>ls.get('ip_rh',[]));
+  const[vidHist,setVidHist]=useState(()=>ls.get('ip_vh',[]));
+
+  // Persist
+  useEffect(()=>ls.set('ip_planner',planner),[planner]);
+  useEffect(()=>ls.set('ip_rh',rawHist),[rawHist]);
+  useEffect(()=>ls.set('ip_vh',vidHist),[vidHist]);
+
+  // Sync script from parts
+  useEffect(()=>{
+    const s=PARTS.map(p=>parts[p]?`${p.toUpperCase()}: ${parts[p]}`:'').filter(Boolean).join('\n\n');
+    setOuts(o=>({...o,script:s}));
+  },[parts]);
+
+  const showToast=(msg,type='ok')=>{setToast({msg,type});setTimeout(()=>setToast(null),2500)};
+  const copyText=async(text,key='')=>{
+    try{await navigator.clipboard.writeText(text)}catch{const el=document.createElement('textarea');el.value=text;document.body.appendChild(el);el.select();document.execCommand('copy');document.body.removeChild(el)}
+    if(key){setCb(b=>({...b,[key]:true}));setTimeout(()=>setCb(b=>({...b,[key]:false})),1500)}
+    showToast('Berhasil disalin!');
+  };
+  const saveRaw=()=>{
+    if(!rawText.trim())return;
+    setRawHist(h=>[{id:Date.now(),date:nowStr(),text:rawText.trim()},...h.slice(0,29)]);
+  };
+
+  /* ── GENERATE ── */
+  async function gen(type){
+    const src=outs.script||angle||rawText;
+    if(type==='angles'&&!rawText.trim()){showToast('Isi dulu Tulisan Mentah!','err');return}
+    if(type!=='angles'&&!src.trim()){showToast('Isi dulu konten acuan!','err');return}
+    if(type==='angles')saveRaw();
+    setLoading(true);setLoadTxt('Generating...');
+    try{
+      if(type==='angles'){
+        const r=await callGemini(`TULISAN MENTAH:\n${rawText}\n\nBuat 10 angle konten berbeda, masing-masing 1-2 kalimat. Numbering 1-10.`,`Kamu adalah Content Angle Strategist edukasi relationship Gen-Z @iniproses. ${SYS}`);
+        setOuts(o=>({...o,angles:gtext(r)}));
+      }else if(type==='caption'){
+        const r=await callGemini(`SKRIP ACUAN:\n${src}`,`Buatkan 3 opsi caption Instagram SINGKAT PADAT untuk @iniproses. Hook: ${hook}. Formula: ${formula}. Opsi 1:Emosional|Opsi 2:Edukatif|Opsi 3:Interaktif. Setiap opsi wajib CTA komen "sekufu". ${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON key "opsi" array 3 string.`,ARR3);
+        const d=pj(gtext(r),{opsi:[]});setCapOpts(d.opsi||[]);
+      }else if(type==='igstory'){
+        const r=await callGemini(`SKRIP ACUAN:\n${src}`,`Buatkan 3 opsi sequence IG Story untuk @iniproses. Hook: ${hook}. Formula: ${formula}. Setiap opsi 3+ slide, gunakan Polling/QnA/Kuis. ${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON key "opsi" array 3 string.`,ARR3);
+        const d=pj(gtext(r),{opsi:[]});setStOpts(d.opsi||[]);
+      }else if(type==='carousel'){
+        const prompt=buildCarouselPrompt(src,carCfg,hook);
+        const r=await callGemini(prompt,'You are an AI Image Prompt Engineer. Output ONLY the structured image generation prompt blueprint, no extra explanation.');
+        setOuts(o=>({...o,carousel:gtext(r)}));
+      }else if(type==='validation'){
+        const r=await callGemini(`KONTEN DIEVALUASI:\n${src}`,`Sebagai Counter-Thinker strategic partner @iniproses: 1)Cek fakta & validitas 2)Temukan celah logis 3)Berikan sudut pandang alternatif lebih kuat 4)Saran taktis konversi E-Book "Obrolan Dewasa" 5)Rating Hook 1-10 dan alasannya. ${NICHE}`);
+        setOuts(o=>({...o,validation:gtext(r)}));setRevised('');
+      }
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{setLoading(false);setLoadTxt('')}
+  }
+
+  /* ── SCRIPT PART ── */
+  async function genPart(part){
+    setPartLoad(part);
+    const ctx=PARTS.map(p=>parts[p]?`${p.toUpperCase()}: ${parts[p]}`:'').filter(Boolean).join('\n');
+    const ins={
+      judul:'Buat 3 opsi Judul clickbaity tapi elegan untuk relationship/pranikah Gen-Z.',
+      hook:`Buat 3 opsi Hook (1 kalimat kuat). WAJIB gunakan Hook Type:"${hook}". Label hook type di awal setiap opsi.\n${HOOK_KB}`,
+      foreshadow:'Buat 3 opsi Foreshadow (1-2 kalimat). Gunakan salah satu framework: In-Medias-Res Tease/Stoic Omen/False Victory/Elephant in the Room/Exclusionary Clause/System Reference/Foreshadow Langkah/Foreshadow Nakut/Foreshadow Pertanyaan. Sebutkan nama framework di awal.',
+      body:`Buat 3 opsi Body. Gunakan formula "${formula}". Storytelling mengalir nyambung Hook+Foreshadow.`,
+      payoff:'Buat 3 opsi Payoff (insight emas yang bikin manggut-manggut). Relevan relationship/pranikah.',
+      cta:`Buat 3 opsi CTA. Arahkan komen "sekufu" E-book "Obrolan Dewasa". Funnel: ${funnel}. Natural, tidak hard-sell.`
+    }[part];
+    try{
+      const r=await callGemini(`IDE:${angle||rawText}\nFUNNEL:${funnel}\nHOOK:${hook}\nFORMULA:${formula}\nKONTEKS:\n${ctx}\nTUGAS:${ins}`,`${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON key "opsi" array 3 string.`,ARR3);
+      const d=pj(gtext(r),{opsi:[]});setPartOpts(o=>({...o,[part]:d.opsi||[]}));
+    }catch(e){showToast(`Gagal ${part}: ${e.message}`,'err')}
+    finally{setPartLoad(null)}
+  }
+
+  async function genFull(){
+    setLoading(true);
+    const steps=['Memuat knowledge base...','Menganalisis Hook & Formula...','Menulis storytelling...','Menyelaraskan CTA...','Finalisasi...'];
+    let i=0;setLoadTxt(steps[0]);const iv=setInterval(()=>{if(i<steps.length-1)setLoadTxt(steps[++i]);},1800);
+    try{
+      const r=await callGemini(`IDE:${angle||rawText}\nFUNNEL:${funnel}\nHOOK TYPE:${hook}\nFORMULA:${formula}\nBuat skrip utuh edukasi relationship @iniproses. JUDUL clickbaity, HOOK gunakan "${hook}", BODY gunakan "${formula}", CTA arahkan komen "sekufu".`,`${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON: judul, hook, foreshadow, body, payoff, cta.`,SCRIPT_SCH);
+      const d=pj(gtext(r),{});
+      setParts({judul:d.judul||'',hook:d.hook||'',foreshadow:d.foreshadow||'',body:d.body||'',payoff:d.payoff||'',cta:d.cta||''});
+      setPartOpts({judul:[],hook:[],foreshadow:[],body:[],payoff:[],cta:[]});
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{clearInterval(iv);setLoading(false);setLoadTxt('')}
+  }
+
+  /* ── REVISE FROM COUNTER-CHECK ── */
+  async function genRevised(){
+    if(!outs.validation){showToast('Generate Counter-Check dulu!','err');return}
+    setRevLoading(true);
+    try{
+      const r=await callGemini(`SCRIPT ASAL:\n${outs.script||rawText}\n\nHASIL COUNTER-CHECK:\n${outs.validation}\n\nRevisi script berdasarkan counter-check. Pertahankan formula ${formula} dan hook type ${hook}, perbaiki kelemahan yang ditemukan.`,`${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON: judul, hook, foreshadow, body, payoff, cta.`,SCRIPT_SCH);
+      const d=pj(gtext(r),{});
+      setRevised(PARTS.map(p=>`${p.toUpperCase()}: ${d[p]||''}`).join('\n\n'));
+      showToast('Script revisi siap!');
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{setRevLoading(false)}
+  }
+
+  function loadToBuilder(text){
+    const t=text||revised; if(!t)return;
+    const np={...parts};
+    t.split('\n\n').forEach(b=>{const idx=b.indexOf(':');if(idx>-1){const k=b.slice(0,idx).trim().toLowerCase();const v=b.slice(idx+1).trim();if(PARTS.includes(k))np[k]=v;}});
+    setParts(np);setTab('script');showToast('Script dimuat ke Script Builder!');
+  }
+
+  /* ── VIDEO ANALYZER ── */
+  async function analyzeVideo(){
+    if(!vidInput.trim()&&!vidFile){showToast('Upload video atau input deskripsi dulu!','err');return}
+    setVidLoading(true);setVidStep('idle');
+    setVidAnalysis('');setVidRemake('');setVidCap('');setVidStory('');setVidCheck('');setVidRevised('');
+    try{
+      let extraParts=null;
+      if(vidFile){
+        const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=e=>res(e.target.result.split(',')[1]);fr.onerror=rej;fr.readAsDataURL(vidFile);});
+        extraParts=[{inlineData:{mimeType:vidFile.type||'video/mp4',data:b64}}];
+      }
+      const prompt=vidFile
+        ?`Analisis konten video/audio ini untuk membedah formula copywriting-nya.${vidInput?' Konteks tambahan: '+vidInput:''}`
+        :`Analisis formula copywriting dari konten berikut:\n${vidInput}\n\nJika ini URL, analisis berdasarkan platform & pola konten yang lazim di platform tersebut. Jika ini script/caption/deskripsi, analisis langsung strukturnya.`;
+      const r=await callGemini(prompt,`Kamu adalah Content Formula Analyst untuk @iniproses.
+
+OUTPUT FORMAT WAJIB:
+📊 ANALISIS FORMULA KONTEN
+━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 HOOK TYPE: [nama] — [penjelasan kenapa termasuk tipe ini]
+📝 FORMULA SCRIPT: [nama formula] — [penjelasan strukturnya]
+
+⏱️ BREAKDOWN TIMELINE:
+• 0-3 detik (Hook): [isi & teknik yang digunakan]
+• 3-15 detik (Setup): [isi & teknik]
+• 15-45 detik (Body): [isi & teknik]
+• 45+ detik (Payoff & CTA): [isi & teknik]
+
+💡 ELEMEN KUNCI:
+• Hook strength: [analisis]
+• Emotional trigger: [teknik emosi yang digunakan]
+• Storytelling flow: [cara cerita mengalir]
+• CTA effectiveness: [seberapa efektif & tekniknya]
+
+📈 RATING EFEKTIVITAS: [X/10]
+🔍 INSIGHT STRATEGIS: [catatan penting untuk kreator]
+✅ ELEMEN YANG BISA DIADAPTASI: [untuk niche relationship/pranikah @iniproses]
+
+${HOOK_KB}\n${FORMULA_KB}\n${NICHE}`,null,extraParts);
+      const analysis=gtext(r);
+      setVidAnalysis(analysis);setVidStep('analyzed');
+      setVidHist(h=>[{id:Date.now(),date:nowStr(),input:vidInput||vidFile?.name||'Video upload',analysis},...h.slice(0,19)]);
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{setVidLoading(false)}
+  }
+
+  async function genVideoRemake(){
+    if(!vidAnalysis){showToast('Analisis video dulu!','err');return}
+    setVidLoading(true);
+    try{
+      const rS=await callGemini(`ANALISIS:\n${vidAnalysis}\n\nBuat script serupa untuk @iniproses (relationship/pranikah Gen-Z). Gunakan formula & hook type yang sama dari analisis.`,`${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON: judul, hook, foreshadow, body, payoff, cta.`,SCRIPT_SCH);
+      const ds=pj(gtext(rS),{});
+      const remake=PARTS.map(p=>`${p.toUpperCase()}: ${ds[p]||''}`).join('\n\n');
+      setVidRemake(remake);
+      const rC=await callGemini(`SCRIPT:\n${remake}`,`3 opsi caption Instagram @iniproses. CTA komen "sekufu". ${SYS}\nOutput JSON key "opsi" array 3 string.`,ARR3);
+      const dc=pj(gtext(rC),{opsi:[]});setVidCap(dc.opsi?.map((o,i)=>`[OPSI ${i+1}]\n${o}`).join('\n\n---\n\n')||'');
+      const rSt=await callGemini(`SCRIPT:\n${remake}`,`3 opsi sequence IG Story @iniproses, gunakan Polling/QnA/Kuis. ${SYS}\nOutput JSON key "opsi" array 3 string.`,ARR3);
+      const dst=pj(gtext(rSt),{opsi:[]});setVidStory(dst.opsi?.map((o,i)=>`[OPSI ${i+1}]\n${o}`).join('\n\n---\n\n')||'');
+      const rCh=await callGemini(`KONTEN:\n${remake}`,`Counter-Thinker @iniproses: 1)Cek fakta 2)Temukan celah 3)Sudut pandang alternatif 4)Saran konversi E-Book 5)Rating Hook 1-10. ${NICHE}`);
+      setVidCheck(gtext(rCh));setVidStep('remade');
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{setVidLoading(false)}
+  }
+
+  async function genVidRevised(){
+    setVidLoading(true);
+    try{
+      const r=await callGemini(`SCRIPT ASAL:\n${vidRemake}\n\nHASIL COUNTER-CHECK:\n${vidCheck}\n\nRevisi script. Pertahankan formula & hook type asli, perbaiki kelemahan.`,`${SYS}\n${HOOK_KB}\n${FORMULA_KB}\nOutput JSON: judul, hook, foreshadow, body, payoff, cta.`,SCRIPT_SCH);
+      const d=pj(gtext(r),{});setVidRevised(PARTS.map(p=>`${p.toUpperCase()}: ${d[p]||''}`).join('\n\n'));showToast('Script revisi siap!');
+    }catch(e){showToast(`Gagal: ${e.message}`,'err')}
+    finally{setVidLoading(false)}
+  }
+
+  /* ── PLANNER ── */
+  function savePlanner(scriptOverride=null){
+    if(!planForm.judul){showToast('Isi judul konten dulu!','err');return}
+    setPlanner(p=>[{id:Date.now(),...planForm,funnel,hookType:hook,formula,
+      script:scriptOverride||outs.script,
+      caption:outs.caption||vidCap,igstory:outs.igstory||vidStory,
+      carousel:outs.carousel,validation:outs.validation||vidCheck
+    },...p]);
+    setPlanForm(f=>({...f,judul:'',jadwal:''}));
+    showToast('Tersimpan ke Ide Konten!');setTab('planner');
+  }
+
+  /* ════ UI PRIMITIVES ════ */
+  const Btn=({c='primary',s='md',d=false,cn='',children,...p})=>{
+    const base=`inline-flex items-center gap-1.5 font-semibold rounded-xl transition-all ${cn}`;
+    const sz=s==='xs'?'px-2.5 py-1 text-[11px]':s==='sm'?'px-3 py-1.5 text-xs':s==='lg'?'px-5 py-3 text-sm':'px-4 py-2.5 text-sm';
+    const vc=d?'bg-gray-100 text-gray-400 cursor-not-allowed':
+      c==='primary'?'bg-amber-400 text-amber-950 hover:bg-amber-500 shadow-sm':
+      c==='dark'?'bg-gray-900 text-amber-400 hover:bg-amber-400 hover:text-gray-900':
+      c==='ghost'?'bg-white border border-gray-200 text-gray-700 hover:border-amber-300 hover:bg-amber-50':
+      c==='green'?'bg-emerald-500 text-white hover:bg-emerald-600':
+      c==='danger'?'text-red-400 hover:text-red-600 hover:bg-red-50 border border-red-100':
+      c==='amber'?'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100':'';
+    return <button disabled={d} className={`${base} ${sz} ${vc}`} {...p}>{children}</button>;
+  };
+  const Card=({cn='',children})=><div className={`bg-white rounded-2xl border border-gray-200 shadow-sm ${cn}`}>{children}</div>;
+  const TA=({v,onCh,ph,rows=4,mono=false,cn=''})=><textarea value={v} onChange={e=>onCh(e.target.value)} placeholder={ph} rows={rows} className={`w-full p-3 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-300 resize-none bg-gray-50 leading-relaxed sb ${mono?'font-mono text-xs':''} ${cn}`}/>;
+  const OutBox=({text,onCopy,ph})=><div className="relative bg-gray-50 border border-gray-100 rounded-xl min-h-[100px]">{text?<><div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 p-4 pr-14">{text}</div><button onClick={onCopy} className="absolute top-2 right-2 text-[10px] bg-white border border-gray-200 text-gray-400 hover:text-amber-600 px-2 py-1 rounded-lg transition-all">📋 Salin</button></>:<div className="flex items-center justify-center h-20 text-sm text-gray-400 italic">{ph||'Hasil muncul di sini...'}</div>}</div>;
+  const OptsGrid=({opts,sel,onSel})=><div className="grid sm:grid-cols-3 gap-3">{opts.map((o,i)=><button key={i} onClick={()=>onSel(o)} className={`p-3 text-left rounded-xl text-xs border leading-relaxed transition-all ${sel===o?'bg-amber-400 border-amber-500 ring-2 ring-amber-200 text-amber-950 font-semibold':'bg-gray-50 border-gray-200 hover:border-amber-300 text-gray-700'}`}><div className="text-[9px] font-black opacity-40 mb-1">OPSI {i+1}</div><div className="whitespace-pre-wrap">{o}</div></button>)}</div>;
+
+  const FormulaPanel=()=>(
+    <Card cn="p-4">
+      <div className="text-xs font-bold text-gray-700 mb-3">📚 Formula 300+ Hook</div>
+      <div className="mb-3">
+        <div className="text-[11px] text-gray-500 font-semibold mb-1.5">Hook Type</div>
+        <div className="grid gap-1 max-h-44 overflow-y-auto sb">{HOOKS.map(h=><button key={h} onClick={()=>setHook(h)} className={`text-left text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${hook===h?'bg-amber-400 text-amber-950':'bg-gray-50 text-gray-600 hover:bg-amber-50'}`}>{h}</button>)}</div>
+      </div>
+      <div>
+        <div className="text-[11px] text-gray-500 font-semibold mb-1.5">Formula Script</div>
+        <div className="grid gap-1 max-h-44 overflow-y-auto sb">{FORMULAS.map(f=><button key={f} onClick={()=>setFormula(f)} className={`text-left text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${formula===f?'bg-amber-400 text-amber-950':'bg-gray-50 text-gray-600 hover:bg-amber-50'}`}>{f}</button>)}</div>
+      </div>
+    </Card>
+  );
+
+  const PlannerWidget=({scriptOverride=null})=>(
+    <Card cn="p-4 bg-gray-900 border-gray-800">
+      <div className="text-amber-400 font-bold text-sm mb-3">💾 Simpan ke Ide Konten</div>
+      <input value={planForm.judul} onChange={e=>setPlanForm(f=>({...f,judul:e.target.value}))} placeholder="Judul konten..." className="w-full bg-gray-800 text-white text-sm rounded-xl px-3 py-2 mb-2 outline-none placeholder-gray-500 focus:ring-1 focus:ring-amber-400"/>
+      <div className="flex gap-2 mb-3">
+        <input type="date" value={planForm.jadwal} onChange={e=>setPlanForm(f=>({...f,jadwal:e.target.value}))} className="flex-1 bg-gray-800 text-white text-xs rounded-xl px-3 py-2 outline-none focus:ring-1 focus:ring-amber-400"/>
+        <select value={planForm.kategori} onChange={e=>setPlanForm(f=>({...f,kategori:e.target.value}))} className="flex-1 bg-gray-800 text-white text-xs rounded-xl px-3 py-2 outline-none">{['Reels','Carousel','Static'].map(k=><option key={k}>{k}</option>)}</select>
+      </div>
+      <Btn c="primary" cn="w-full justify-center" onClick={()=>savePlanner(scriptOverride)}>➕ Simpan Seluruh Aset</Btn>
+      <p className="text-[10px] text-gray-500 mt-2 text-center">Data tersimpan permanen di browser</p>
+    </Card>
+  );
+
+  /* ── CALENDAR VIEW ── */
+  const CalView=()=>{
+    const{y,m}=calDate;
+    const firstDay=new Date(y,m,1).getDay();
+    const daysInMo=new Date(y,m+1,0).getDate();
+    const cells=[];
+    for(let i=0;i<firstDay;i++)cells.push(null);
+    for(let d=1;d<=daysInMo;d++)cells.push(d);
+    const byDay={};
+    planner.forEach(item=>{
+      if(item.jadwal){
+        const[iy,im,id]=item.jadwal.split('-').map(Number);
+        if(iy===y&&im-1===m){byDay[id]=(byDay[id]||[]);byDay[id].push(item);}
+      }
+    });
+    const td=new Date();
+    const isToday=d=>d&&y===td.getFullYear()&&m===td.getMonth()&&d===td.getDate();
+    const statusColor={Post:'bg-emerald-100 text-emerald-700','Ready to Post':'bg-blue-100 text-blue-700','Desain/Editing':'bg-purple-100 text-purple-700',Scripting:'bg-orange-100 text-orange-700',Draft:'bg-amber-100 text-amber-700'};
+    return(
+      <div>
+        <div className="flex items-center justify-between mb-4">
+          <Btn c="ghost" s="sm" onClick={()=>setCalDate(({y:py,m:pm})=>pm===0?{y:py-1,m:11}:{y:py,m:pm-1})}>‹</Btn>
+          <span className="font-bold text-gray-900">{MONTHS[m]} {y}</span>
+          <Btn c="ghost" s="sm" onClick={()=>setCalDate(({y:py,m:pm})=>pm===11?{y:py+1,m:0}:{y:py,m:pm+1})}>›</Btn>
+        </div>
+        <div className="grid grid-cols-7 mb-2">{DAYS_SHORT.map(d=><div key={d} className="text-center text-[11px] font-bold text-gray-400 py-1">{d}</div>)}</div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((d,i)=>(
+            <div key={i} className={`min-h-[72px] rounded-xl p-1.5 border transition-all ${d?isToday(d)?'bg-amber-400 border-amber-500':'bg-white border-gray-200':'bg-transparent border-transparent'}`}>
+              {d&&<>
+                <div className={`text-xs font-bold mb-1 ${isToday(d)?'text-amber-950':'text-gray-700'}`}>{d}</div>
+                {(byDay[d]||[]).map(item=>(
+                  <button key={item.id} onClick={()=>{setReviewItem(item);setReviewTab('script');}} title={item.judul}
+                    className={`w-full text-left text-[9px] font-semibold px-1.5 py-0.5 rounded-md mb-0.5 truncate ${statusColor[item.status]||'bg-gray-100 text-gray-600'}`}>
+                    {item.judul}
+                  </button>
+                ))}
+              </>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {Object.entries(statusColor).map(([lb,c])=><span key={lb} className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${c}`}>{lb}</span>)}
+        </div>
+      </div>
+    );
+  };
+
+  /* ════ TAB CONTENT ════ */
+  const renderTab=()=>{switch(tab){
+
+  case 'raw': case 'angles': return(
+    <div className="grid xl:grid-cols-3 gap-4">
+      <div className="space-y-4">
+        <Card cn="p-4">
+          <div className="text-sm font-bold mb-2">✏️ Tulisan Mentah / Journaling</div>
+          <TA v={rawText} onCh={setRawText} ph="Tulis keresahan, hasil journaling, atau ide kontenmu..." rows={7}/>
+        </Card>
+        {outs.angles&&<PlannerWidget/>}
+      </div>
+      <div className="xl:col-span-2 space-y-4">
+        <div className="flex justify-end">
+          <Btn d={loading||!rawText.trim()} onClick={()=>gen('angles')}>{loading?<span className="sp">⟳</span>:'✨'} {loading?loadTxt:'Generate Angles'}</Btn>
+        </div>
+        <Card cn="p-4">
+          <div className="text-sm font-bold mb-3">🎯 Content Angles</div>
+          <OutBox text={outs.angles} onCopy={()=>copyText(outs.angles)} ph="Generate angles dari tulisan mentahmu..."/>
+        </Card>
+      </div>
+    </div>
+  );
+
+  case 'script': return(
+    <div className="grid xl:grid-cols-12 gap-4">
+      <div className="xl:col-span-4 space-y-4">
+        <Card cn="p-4">
+          <div className="text-sm font-bold mb-2">✏️ Ide / Angle</div>
+          <TA v={angle||rawText} onCh={setAngle} ph="Paste angle atau tulis ide..." rows={3}/>
+          <div className="mt-3">
+            <div className="text-[11px] text-gray-500 font-semibold mb-2">Target Funnel</div>
+            <div className="flex gap-2">{FUNNELS.map(f=><button key={f} onClick={()=>setFunnel(f)} className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all ${funnel===f?'bg-amber-400 text-amber-950 border-amber-400':'border-gray-200 text-gray-500 hover:border-amber-300'}`}>{f}</button>)}</div>
+          </div>
+        </Card>
+        <FormulaPanel/>
+        {outs.script&&<PlannerWidget/>}
+      </div>
+      <div className="xl:col-span-8 space-y-4">
+        <Card cn="p-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
+            <div><div className="text-sm font-bold">Script Builder</div><div className="text-[10px] text-amber-600">{hook} × {formula}</div></div>
+            <Btn c="dark" s="sm" cn="ml-auto" d={loading} onClick={genFull}>{loading?<span className="sp">⟳</span>:'⚡'} {loading?loadTxt:'Full Auto'}</Btn>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PARTS.map(p=><button key={p} onClick={()=>genPart(p)} disabled={partLoad!==null||loading} className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1 ${parts[p]?'bg-emerald-50 text-emerald-700 border-emerald-200':'bg-white text-gray-600 hover:bg-amber-50 border-gray-200'}`}>{parts[p]&&'✓'}{partLoad===p&&<span className="sp">⟳</span>}{p.toUpperCase()}</button>)}
+          </div>
+        </Card>
+        {PARTS.map(p=>partOpts[p]?.length>0&&(
+          <Card key={`o${p}`} cn="p-4">
+            <div className="text-sm font-bold text-amber-800 mb-3">Pilih Opsi {p.toUpperCase()}</div>
+            <OptsGrid opts={partOpts[p]} sel={parts[p]} onSel={v=>{setParts(pr=>({...pr,[p]:v}));setPartOpts(pr=>({...pr,[p]:[]}))} }/>
+          </Card>
+        ))}
+        <Card cn="overflow-hidden">
+          <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
+            <span className="text-sm font-bold">📄 Hasil Script</span>
+            <Btn c="ghost" s="sm" onClick={()=>copyText(outs.script,'sc')}>{cb.sc?'✓':'📋'} Salin</Btn>
+          </div>
+          <textarea value={outs.script} onChange={e=>setOuts(o=>({...o,script:e.target.value}))} className="w-full min-h-[260px] p-4 text-sm leading-relaxed text-gray-700 outline-none resize-y sb"/>
+        </Card>
+      </div>
+    </div>
+  );
+
+  case 'caption': return(
+    <div className="grid xl:grid-cols-3 gap-4">
+      <div className="space-y-4">
+        <Card cn="p-4"><div className="text-sm font-bold mb-2">📄 Script Acuan</div><TA v={outs.script||angle||rawText} onCh={v=>setOuts(o=>({...o,script:v}))} ph="Script atau ide..." rows={5}/></Card>
+        <FormulaPanel/>
+      </div>
+      <div className="xl:col-span-2 space-y-4">
+        <div className="flex justify-end"><Btn d={loading} onClick={()=>gen('caption')}>{loading?<span className="sp">⟳</span>:'✨'} {loading?loadTxt:'Generate Caption'}</Btn></div>
+        {capOpts.length>0&&<Card cn="p-4"><div className="text-sm font-bold text-amber-800 mb-3">Pilih Caption Terbaik</div><OptsGrid opts={capOpts} sel={outs.caption} onSel={v=>{setOuts(o=>({...o,caption:v}));setCapOpts([])}}/></Card>}
+        <Card cn="overflow-hidden">
+          <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between"><span className="text-sm font-bold">💬 Caption Terpilih</span><Btn c="ghost" s="sm" onClick={()=>copyText(outs.caption,'cap')}>{cb.cap?'✓':'📋'} Salin</Btn></div>
+          <textarea value={outs.caption} onChange={e=>setOuts(o=>({...o,caption:e.target.value}))} placeholder="Klik opsi di atas..." className="w-full min-h-[180px] p-4 text-sm leading-relaxed text-gray-700 outline-none resize-y sb"/>
+        </Card>
+      </div>
+    </div>
+  );
+
+  case 'igstory': return(
+    <div className="grid xl:grid-cols-3 gap-4">
+      <div className="space-y-4">
+        <Card cn="p-4"><div className="text-sm font-bold mb-2">📄 Script Acuan</div><TA v={outs.script||rawText} onCh={v=>setOuts(o=>({...o,script:v}))} ph="Script atau ide..." rows={5}/></Card>
+        <FormulaPanel/>
+      </div>
+      <div className="xl:col-span-2 space-y-4">
+        <div className="flex justify-end"><Btn d={loading} onClick={()=>gen('igstory')}>{loading?<span className="sp">⟳</span>:'✨'} {loading?loadTxt:'Generate IG Story'}</Btn></div>
+        {stOpts.length>0&&<Card cn="p-4"><div className="text-sm font-bold text-amber-800 mb-3">Pilih Sequence Terbaik</div><OptsGrid opts={stOpts} sel={outs.igstory} onSel={v=>{setOuts(o=>({...o,igstory:v}));setStOpts([])}}/></Card>}
+        <Card cn="overflow-hidden">
+          <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between"><span className="text-sm font-bold">📱 IG Story Sequence</span><Btn c="ghost" s="sm" onClick={()=>copyText(outs.igstory,'st')}>{cb.st?'✓':'📋'} Salin</Btn></div>
+          <textarea value={outs.igstory} onChange={e=>setOuts(o=>({...o,igstory:e.target.value}))} placeholder="Klik opsi di atas..." className="w-full min-h-[180px] p-4 text-sm leading-relaxed text-gray-700 outline-none resize-y sb"/>
+        </Card>
+      </div>
+    </div>
+  );
+
+  case 'carousel': return(
+    <div className="grid xl:grid-cols-3 gap-4">
+      <div className="space-y-4">
+        <Card cn="p-4">
+          <div className="text-sm font-bold mb-3">⚙️ Pengaturan Carousel</div>
+          <div className="space-y-3">
+            <div>
+              <div className="text-xs font-semibold text-gray-600 mb-1.5">Jumlah Slide</div>
+              <select value={carCfg.slideCount} onChange={e=>setCarCfg(c=>({...c,slideCount:e.target.value}))} className="w-full bg-gray-50 border border-gray-200 text-sm rounded-xl p-2.5 outline-none">{SLIDES.map(s=><option key={s}>{s}</option>)}</select>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-gray-600 mb-1.5">Gaya Visual</div>
+              <select value={carCfg.style} onChange={e=>setCarCfg(c=>({...c,style:e.target.value}))} className="w-full bg-gray-50 border border-gray-200 text-sm rounded-xl p-2.5 outline-none">{VSTYLES.map(s=><option key={s}>{s}</option>)}</select>
+              <div className="mt-2 p-2.5 bg-amber-50 rounded-xl border border-amber-100 text-[10px] text-amber-700 leading-relaxed">
+                <strong>{carCfg.style}</strong><br/>{STYLE_DETAIL[carCfg.style]?.mood||''}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-gray-600 mb-1.5">Hook Type Slide 1</div>
+              <select value={hook} onChange={e=>setHook(e.target.value)} className="w-full bg-gray-50 border border-gray-200 text-sm rounded-xl p-2.5 outline-none">{HOOKS.map(h=><option key={h}>{h}</option>)}</select>
+            </div>
+          </div>
+        </Card>
+        {outs.carousel&&<PlannerWidget/>}
+      </div>
+      <div className="xl:col-span-2 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex-1 text-xs text-gray-500 bg-amber-50 px-3 py-2.5 rounded-xl border border-amber-100 leading-relaxed">
+            💡 Output adalah <strong>structured image generation prompt blueprint</strong> per-slide — siap dipakai di Midjourney, Leonardo AI, atau Gemini Image.
+          </div>
+          <Btn d={loading} onClick={()=>gen('carousel')}>{loading?<span className="sp">⟳</span>:'🎠'} {loading?loadTxt:'Generate Prompt'}</Btn>
+        </div>
+        <Card cn="overflow-hidden">
+          <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
+            <span className="text-sm font-bold">🎠 Image Prompt Blueprint</span>
+            <Btn c="ghost" s="sm" onClick={()=>copyText(outs.carousel,'car')}>{cb.car?'✓':'📋'} Salin Semua</Btn>
+          </div>
+          <textarea value={outs.carousel} onChange={e=>setOuts(o=>({...o,carousel:e.target.value}))} placeholder="Structured image generation prompt per-slide muncul di sini..." className="w-full min-h-[460px] p-4 text-xs leading-relaxed text-gray-700 outline-none resize-y sb font-mono"/>
+        </Card>
+      </div>
+    </div>
+  );
+
+  case 'validation': return(
+    <div className="grid xl:grid-cols-3 gap-4">
+      <div className="space-y-4">
+        <Card cn="p-4">
+          <div className="text-sm font-bold mb-2">📄 Konten untuk Dicek</div>
+          <TA v={outs.script||rawText} onCh={v=>setOuts(o=>({...o,script:v}))} ph="Script atau konten yang mau di-counter-check..." rows={6}/>
+        </Card>
+        <Btn cn="w-full justify-center" d={loading} onClick={()=>gen('validation')}>{loading?<span className="sp">⟳</span>:'🛡️'} {loading?loadTxt:'Generate Counter-Check'}</Btn>
+        {(outs.script||revised)&&<PlannerWidget scriptOverride={revised||undefined}/>}
+      </div>
+      <div className="xl:col-span-2 space-y-4">
+        <Card cn="overflow-hidden">
+          <div className="px-4 py-3 border-b bg-gray-50 flex items-center justify-between">
+            <span className="text-sm font-bold">🛡️ Hasil Counter-Check</span>
+            {outs.validation&&<Btn c="ghost" s="sm" onClick={()=>copyText(outs.validation,'val')}>{cb.val?'✓':'📋'} Salin</Btn>}
+          </div>
+          <div className="p-4">
+            {outs.validation?<div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700">{outs.validation}</div>:<div className="text-sm text-gray-400 italic text-center py-10">Hasil counter-check muncul di sini...</div>}
+          </div>
+        </Card>
+
+        {outs.validation&&(
+          <Card cn="p-4 border-amber-200">
+            <div className="text-sm font-bold text-gray-800 mb-1">🔄 Revisi Script Berdasarkan Counter-Check</div>
+            <div className="text-xs text-gray-500 mb-3">AI akan perbaiki kelemahan yang ditemukan, tetap pakai formula & hook type yang sama.</div>
+            <div className="flex flex-wrap gap-2 mb-3">
+              <Btn c="dark" d={revLoading} onClick={genRevised}>{revLoading?<span className="sp">⟳</span>:'⚡'} Generate Revisi</Btn>
+              {revised&&<Btn c="green" s="sm" onClick={()=>loadToBuilder()}>📝 Kirim ke Script Builder</Btn>}
+              {revised&&<Btn c="amber" s="sm" onClick={()=>savePlanner(revised)}>💾 Simpan ke Ide Konten</Btn>}
+            </div>
+            {revised&&(
+              <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-emerald-700">✅ Script Revisi</span>
+                  <Btn c="ghost" s="xs" onClick={()=>copyText(revised,'rev')}>{cb.rev?'✓':'📋'} Salin</Btn>
+                </div>
+                <div className="whitespace-pre-wrap text-xs leading-relaxed text-gray-700">{revised}</div>
+              </div>
+            )}
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+
+  case 'video': return(
+    <div className="max-w-2xl mx-auto space-y-4">
+      <Card cn="p-5">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center text-xl">🎬</div>
+          <div><div className="font-bold">Video Formula Analyzer</div><div className="text-xs text-gray-500">Upload video atau paste script/deskripsi → bedah formula → buat versi @iniproses</div></div>
+        </div>
+        <div className="space-y-3">
+          <div className="border-2 border-dashed border-gray-200 rounded-xl p-3 text-center cursor-pointer hover:border-amber-300 transition-all" onClick={()=>fileRef.current?.click()}>
+            <input ref={fileRef} type="file" accept="video/*,audio/*" className="hidden" onChange={e=>setVidFile(e.target.files[0])}/>
+            {vidFile?<div className="flex items-center justify-center gap-2"><span className="text-xl">🎥</span><div><div className="text-sm font-semibold">{vidFile.name}</div><div className="text-xs text-gray-400">{(vidFile.size/1024/1024).toFixed(1)} MB</div></div><button onClick={e=>{e.stopPropagation();setVidFile(null)}} className="ml-2 text-red-400 text-xs font-bold">✕</button></div>:<div className="text-sm text-gray-400">📎 Upload file video/audio (opsional)</div>}
+          </div>
+          <TA v={vidInput} onCh={setVidInput} ph="Atau paste script, caption, deskripsi konten video yang mau dibedah..." rows={4}/>
+          <Btn cn="w-full justify-center" s="lg" d={vidLoading} onClick={analyzeVideo}>{vidLoading?<span className="sp">⟳</span>:'🔍'} {vidLoading?'Menganalisis...':'Bedah Formula Video'}</Btn>
+        </div>
+      </Card>
+
+      {vidAnalysis&&(
+        <Card cn="overflow-hidden au">
+          <div className="px-5 py-3 border-b bg-gray-50 flex items-center justify-between">
+            <span className="font-bold text-sm">📊 Hasil Analisis Formula</span>
+            <Btn c="ghost" s="sm" onClick={()=>copyText(vidAnalysis,'va')}>{cb.va?'✓':'📋'} Salin</Btn>
+          </div>
+          <div className="p-5">
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4 border">{vidAnalysis}</div>
+            <div className="mt-4 pt-4 border-t">
+              <p className="text-sm text-gray-600 mb-3 font-medium">Buat konten serupa untuk @iniproses?</p>
+              <Btn c="dark" d={vidLoading} onClick={genVideoRemake}>{vidLoading?<span className="sp">⟳</span>:'⚡'} Generate Script + Caption + IG Story + Counter-Check</Btn>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {vidStep==='remade'&&<div className="space-y-4 au">
+        {vidRemake&&<Card cn="overflow-hidden border-emerald-200">
+          <div className="px-5 py-3 border-b bg-emerald-50 flex flex-wrap items-center gap-2 justify-between">
+            <span className="font-bold text-sm text-emerald-800">✅ Script Remake @iniproses</span>
+            <div className="flex gap-2"><Btn c="ghost" s="sm" onClick={()=>copyText(vidRemake,'vr')}>{cb.vr?'✓':'📋'} Salin</Btn><Btn c="green" s="sm" onClick={()=>loadToBuilder(vidRemake)}>📝 → Script Builder</Btn></div>
+          </div>
+          <div className="p-5"><div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4">{vidRemake}</div></div>
+        </Card>}
+
+        {vidCap&&<Card cn="overflow-hidden">
+          <div className="px-5 py-3 border-b bg-gray-50 flex items-center justify-between"><span className="font-bold text-sm">💬 Caption (3 Opsi)</span><Btn c="ghost" s="sm" onClick={()=>copyText(vidCap,'vc')}>{cb.vc?'✓':'📋'} Salin</Btn></div>
+          <div className="p-5"><div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4">{vidCap}</div></div>
+        </Card>}
+
+        {vidStory&&<Card cn="overflow-hidden">
+          <div className="px-5 py-3 border-b bg-gray-50 flex items-center justify-between"><span className="font-bold text-sm">📱 Ide IG Story (3 Opsi)</span><Btn c="ghost" s="sm" onClick={()=>copyText(vidStory,'vs')}>{cb.vs?'✓':'📋'} Salin</Btn></div>
+          <div className="p-5"><div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4">{vidStory}</div></div>
+        </Card>}
+
+        {vidCheck&&<Card cn="overflow-hidden">
+          <div className="px-5 py-3 border-b bg-gray-50 flex items-center justify-between"><span className="font-bold text-sm">🛡️ Counter-Check</span><Btn c="ghost" s="sm" onClick={()=>copyText(vidCheck,'vch')}>{cb.vch?'✓':'📋'} Salin</Btn></div>
+          <div className="p-5">
+            <div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4 mb-4">{vidCheck}</div>
+            <div className="pt-4 border-t space-y-3">
+              <p className="text-sm font-medium text-gray-700">🔄 Revisi script berdasarkan counter-check ini?</p>
+              <Btn c="dark" d={vidLoading} onClick={genVidRevised}>{vidLoading?<span className="sp">⟳</span>:'🔄'} Generate Script Revisi</Btn>
+            </div>
+          </div>
+        </Card>}
+
+        {vidRevised&&<Card cn="overflow-hidden border-amber-200">
+          <div className="px-5 py-3 border-b bg-amber-50 flex flex-wrap items-center gap-2 justify-between">
+            <span className="font-bold text-sm text-amber-800">🔄 Script Revisi (Post Counter-Check)</span>
+            <div className="flex gap-2"><Btn c="ghost" s="sm" onClick={()=>copyText(vidRevised,'vrv')}>{cb.vrv?'✓':'📋'} Salin</Btn><Btn c="green" s="sm" onClick={()=>loadToBuilder(vidRevised)}>📝 → Script Builder</Btn></div>
+          </div>
+          <div className="p-5"><div className="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 bg-gray-50 rounded-xl p-4">{vidRevised}</div></div>
+        </Card>}
+
+        <PlannerWidget scriptOverride={vidRevised||vidRemake}/>
+      </div>}
+    </div>
+  );
+
+  case 'planner': return(
+    <div className="max-w-6xl mx-auto">
+      <Card cn="overflow-hidden">
+        <div className="p-4 border-b bg-gray-50 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="font-bold text-lg">📋 Ide Konten</div>
+            <div className="text-sm text-gray-500">{planner.length} konten · Data permanen di browser</div>
+          </div>
+          <div className="flex gap-2 flex-wrap items-center">
+            <div className="flex gap-1 bg-gray-100 rounded-xl p-1">
+              <button onClick={()=>setPlanView('table')} className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all ${planView==='table'?'bg-white shadow-sm text-gray-800':'text-gray-500'}`}>📋 Tabel</button>
+              <button onClick={()=>setPlanView('calendar')} className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all ${planView==='calendar'?'bg-white shadow-sm text-gray-800':'text-gray-500'}`}>📅 Kalender</button>
+            </div>
+            {planner.length>0&&<Btn c="danger" s="sm" onClick={()=>{if(confirm('Hapus semua?'))setPlanner([])}}>🗑️ Reset</Btn>}
+          </div>
+        </div>
+        <div className="p-4">
+          {planView==='calendar'&&<CalView/>}
+          {planView==='table'&&(
+            planner.length===0?<div className="text-center py-16 text-gray-400"><div className="text-4xl mb-3">📋</div><div>Belum ada konten tersimpan.</div></div>:
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-gray-600 uppercase bg-gray-100 border-b">
+                  <tr><th className="px-4 py-3">Judul</th><th className="px-4 py-3 w-36">Jadwal</th><th className="px-4 py-3 w-36">Status</th><th className="px-4 py-3">Hook × Formula</th><th className="px-4 py-3 text-right">Aksi</th></tr>
+                </thead>
+                <tbody>
+                  {planner.map(item=>(
+                    <tr key={item.id} className="border-b hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-gray-900 truncate max-w-[180px]">{item.judul}</div>
+                        <div className="flex gap-1 mt-1">
+                          <span className="text-[9px] font-bold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">{item.kategori}</span>
+                          <span className="text-[9px] font-bold bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">{item.funnel}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        {editDateId===item.id
+                          ?<input type="date" defaultValue={item.jadwal} autoFocus
+                              onBlur={e=>{setPlanner(p=>p.map(x=>x.id===item.id?{...x,jadwal:e.target.value}:x));setEditDateId(null)}}
+                              onKeyDown={e=>e.key==='Escape'&&setEditDateId(null)}
+                              className="text-xs border border-amber-400 rounded-lg px-2 py-1.5 outline-none focus:ring-1 focus:ring-amber-400 w-full"/>
+                          :<button onClick={()=>setEditDateId(item.id)} className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded-lg hover:bg-amber-100 border border-amber-200 transition-all w-full text-left">
+                            {item.jadwal||'TBA'} ✏️
+                          </button>
+                        }
+                      </td>
+                      <td className="px-4 py-3">
+                        <select value={item.status} onChange={e=>setPlanner(p=>p.map(x=>x.id===item.id?{...x,status:e.target.value}:x))} className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 bg-white font-semibold outline-none w-full">
+                          {['Draft','Scripting','Desain/Editing','Ready to Post','Post'].map(s=><option key={s}>{s}</option>)}
+                        </select>
+                      </td>
+                      <td className="px-4 py-3"><div className="text-[11px] font-semibold text-amber-600">{item.hookType}</div><div className="text-[10px] text-gray-400">{item.formula}</div></td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Btn c="dark" s="xs" onClick={()=>{setReviewItem(item);setReviewTab('script')}}>👁 Review</Btn>
+                          <Btn c="danger" s="xs" onClick={()=>{if(confirm('Hapus?'))setPlanner(p=>p.filter(x=>x.id!==item.id))}}>🗑</Btn>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </Card>
+    </div>
+  );
+
+  case 'history': return(
+    <div className="max-w-2xl mx-auto space-y-5">
+      {rawHist.length>0&&<div>
+        <div className="text-sm font-bold mb-3">✏️ Tulisan Mentah ({rawHist.length})</div>
+        <div className="space-y-3">{rawHist.map(h=>(
+          <Card key={h.id} cn="p-4">
+            <div className="flex items-center justify-between mb-2"><span className="text-[10px] font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">TULISAN MENTAH</span><span className="text-[10px] text-gray-400">{h.date}</span></div>
+            <div className="text-sm text-gray-700 leading-relaxed line-clamp-3">{h.text}</div>
+            <div className="flex gap-2 mt-3">
+              <Btn c="ghost" s="sm" onClick={()=>copyText(h.text)}>📋 Salin</Btn>
+              <Btn c="amber" s="sm" onClick={()=>{setRawText(h.text);setTab('raw');showToast('Dimuat ke Tulisan Mentah!')}}>↩️ Gunakan Lagi</Btn>
+            </div>
+          </Card>
+        ))}</div>
+      </div>}
+      {vidHist.length>0&&<div>
+        <div className="text-sm font-bold mb-3">🎬 Video Analyzer History ({vidHist.length})</div>
+        <div className="space-y-3">{vidHist.map(h=>(
+          <Card key={h.id} cn="p-4">
+            <div className="flex items-center justify-between mb-2"><span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">VIDEO ANALYZER</span><span className="text-[10px] text-gray-400">{h.date}</span></div>
+            <div className="text-xs font-semibold text-gray-600 mb-1 truncate">{h.input}</div>
+            <div className="text-sm text-gray-600 line-clamp-2">{h.analysis}</div>
+            <Btn c="ghost" s="sm" cn="mt-2" onClick={()=>copyText(h.analysis)}>📋 Salin Analisis</Btn>
+          </Card>
+        ))}</div>
+      </div>}
+      {rawHist.length===0&&vidHist.length===0&&<div className="text-center py-20 text-gray-400"><div className="text-4xl mb-3">🕐</div><div className="text-sm">History masih kosong.</div><div className="text-xs mt-1 text-gray-300">Tulisan Mentah tersimpan otomatis saat Generate Angles. Video tersimpan saat analisis.</div></div>}
+    </div>
+  );
+
+  default: return null;
+  }};
+
+  const activeNav=NAV.find(n=>n.id===tab);
+
+  /* ════ RENDER ════ */
+  return(
+    <div style={{height:'100vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+
+      {/* Toast */}
+      {toast&&<div style={{position:'fixed',top:14,right:14,zIndex:9999,background:toast.type==='err'?'#ef4444':'#059669',color:'white',padding:'10px 16px',borderRadius:12,fontSize:13,fontWeight:600,boxShadow:'0 4px 16px rgba(0,0,0,.2)',animation:'fadeUp .2s ease',display:'flex',alignItems:'center',gap:8,maxWidth:320,wordBreak:'break-word'}}>
+        {toast.type==='err'?'❌':'✅'} {toast.msg}
+      </div>}
+
+      {/* Header */}
+      <header style={{background:'white',borderBottom:'1px solid #e5e7eb',padding:'10px 16px',display:'flex',alignItems:'center',gap:10,zIndex:100,boxShadow:'0 1px 3px rgba(0,0,0,.06)',flexShrink:0}}>
+        <button id="menu-btn" onClick={()=>setSideOpen(v=>!v)} style={{width:36,height:36,borderRadius:10,background:'#fef3c7',border:'1px solid #fde68a',display:'flex',alignItems:'center',justifyContent:'center',fontSize:16}}>☰</button>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <div style={{width:34,height:34,background:'#f59e0b',borderRadius:9,display:'flex',alignItems:'center',justifyContent:'center',fontSize:17}}>⚡</div>
+          <div><div style={{fontWeight:800,fontSize:14}}>@iniproses</div><div style={{fontSize:9,fontWeight:700,color:'#d97706',letterSpacing:.8,textTransform:'uppercase'}}>Content Studio</div></div>
+        </div>
+        <div style={{flex:1,minWidth:0,textAlign:'right',fontSize:12,fontWeight:600,color:'#6b7280',overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis'}}>{activeNav?.ic} {activeNav?.lb?.replace(/^\d+\. /,'')}</div>
+      </header>
+
+      <div style={{display:'flex',flex:1,overflow:'hidden',position:'relative'}}>
+        {sideOpen&&<div onClick={()=>setSideOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.45)',zIndex:198,backdropFilter:'blur(2px)'}}/>}
+
+        {/* Sidebar */}
+        <aside id="sidebar" style={{width:232,minWidth:232,background:'white',borderRight:'1px solid #e5e7eb',overflowY:'auto',position:'fixed',top:57,bottom:0,left:0,zIndex:199,transform:sideOpen?'translateX(0)':'translateX(-100%)',transition:'transform .22s cubic-bezier(.4,0,.2,1)'}} className="sb">
+          <nav style={{padding:'14px 10px'}}>
+            <div style={{fontSize:9,fontWeight:700,color:'#9ca3af',textTransform:'uppercase',letterSpacing:.8,marginBottom:6,paddingLeft:8}}>Workflow</div>
+            {NAV.filter(n=>!n.sec).map(n=>(
+              <button key={n.id} onClick={()=>{setTab(n.id);setSideOpen(false)}} style={{width:'100%',display:'flex',alignItems:'center',gap:9,padding:'9px 11px',borderRadius:11,marginBottom:2,fontSize:12,fontWeight:600,textAlign:'left',transition:'all .15s',background:tab===n.id?'#fef3c7':undefined,color:tab===n.id?'#92400e':'#4b5563',border:tab===n.id?'1px solid #fde68a':'1px solid transparent'}}>
+                <span style={{fontSize:14,flexShrink:0}}>{n.ic}</span>
+                <span style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n.lb}</span>
+                {n.badge&&<span style={{fontSize:8,fontWeight:700,background:n.badge==='NEW'?'#059669':'#f59e0b',color:'white',padding:'2px 5px',borderRadius:6,flexShrink:0}}>{n.badge}</span>}
+              </button>
+            ))}
+            <div style={{fontSize:9,fontWeight:700,color:'#9ca3af',textTransform:'uppercase',letterSpacing:.8,margin:'12px 0 6px',paddingLeft:8}}>Manajemen</div>
+            {NAV.filter(n=>n.sec==='m').map(n=>(
+              <button key={n.id} onClick={()=>{setTab(n.id);setSideOpen(false)}} style={{width:'100%',display:'flex',alignItems:'center',gap:9,padding:'9px 11px',borderRadius:11,marginBottom:2,fontSize:12,fontWeight:600,textAlign:'left',transition:'all .15s',background:tab===n.id?'#fef3c7':undefined,color:tab===n.id?'#92400e':'#4b5563',border:tab===n.id?'1px solid #fde68a':'1px solid transparent'}}>
+                <span style={{fontSize:14}}>{n.ic}</span><span>{n.lb}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        <style>{`@media(min-width:768px){#sidebar{transform:none!important;position:static!important;top:auto!important;z-index:auto!important;}#menu-btn{display:none!important;}}`}</style>
+
+        {/* Main */}
+        <main style={{flex:1,overflowY:'auto',minWidth:0}} className="sb" id="main">
+          <style>{`@media(min-width:768px){#main{margin-left:0;}}`}</style>
+          <div style={{padding:16,maxWidth:'100%'}}>
+            <div style={{marginBottom:16}}>
+              <h1 style={{fontSize:17,fontWeight:800,color:'#111827'}}>{activeNav?.ic} {activeNav?.lb?.replace(/^\d+\. /,'')}</h1>
+              {['script','caption','igstory'].includes(tab)&&<div style={{marginTop:5,fontSize:11,color:'#d97706',fontWeight:600,background:'#fffbeb',display:'inline-flex',padding:'2px 10px',borderRadius:99,border:'1px solid #fde68a'}}>{hook} × {formula}</div>}
+            </div>
+            {renderTab()}
+          </div>
+        </main>
+      </div>
+
+      {/* Review Modal */}
+      {reviewItem&&(
+        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.6)',backdropFilter:'blur(4px)',zIndex:500,display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+          <div style={{background:'white',borderRadius:22,width:'100%',maxWidth:760,maxHeight:'92vh',display:'flex',flexDirection:'column',overflow:'hidden',boxShadow:'0 24px 48px rgba(0,0,0,.22)'}}>
+            <div style={{padding:'14px 18px',borderBottom:'1px solid #e5e7eb',background:'#f9fafb',display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontWeight:800,fontSize:15,color:'#111827',marginBottom:6,wordBreak:'break-word'}}>{reviewItem.judul}</div>
+                <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+                  {[reviewItem.status,reviewItem.kategori,reviewItem.hookType,reviewItem.formula].filter(Boolean).map((t,i)=><span key={i} style={{fontSize:9,fontWeight:700,background:i===0?'#fef3c7':'#f3f4f6',color:i===0?'#92400e':'#4b5563',padding:'2px 7px',borderRadius:99}}>{t}</span>)}
+                </div>
+              </div>
+              <button onClick={()=>setReviewItem(null)} style={{width:30,height:30,borderRadius:99,background:'white',border:'1px solid #e5e7eb',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>✕</button>
+            </div>
+            <div style={{display:'flex',borderBottom:'1px solid #e5e7eb',overflowX:'auto'}} className="sb">
+              {[{id:'script',lb:'Script'},{id:'caption',lb:'Caption'},{id:'igstory',lb:'IG Story'},{id:'carousel',lb:'Carousel'},{id:'validation',lb:'Counter-Check'}].map(t=><button key={t.id} onClick={()=>setReviewTab(t.id)} style={{padding:'10px 15px',fontSize:12,fontWeight:600,whiteSpace:'nowrap',borderBottom:reviewTab===t.id?'2px solid #f59e0b':'2px solid transparent',color:reviewTab===t.id?'#d97706':'#6b7280',background:reviewTab===t.id?'#fffbeb':undefined}}>{t.lb}</button>)}
+            </div>
+            <div style={{flex:1,overflowY:'auto',padding:18}} className="sb">
+              <div style={{background:'#f9fafb',borderRadius:12,padding:14,border:'1px solid #e5e7eb',minHeight:180}}>
+                <div style={{whiteSpace:'pre-wrap',fontSize:13,lineHeight:1.7,color:'#374151'}}>
+                  {reviewItem[reviewTab==='script'?'script':reviewTab]||<span style={{color:'#9ca3af',fontStyle:'italic'}}>Data tidak tersedia.</span>}
+                </div>
+              </div>
+            </div>
+            <div style={{padding:'10px 16px',borderTop:'1px solid #e5e7eb',display:'flex',justifyContent:'flex-end'}}>
+              <Btn c="ghost" s="sm" onClick={()=>copyText(reviewItem[reviewTab==='script'?'script':reviewTab]||'')}>📋 Salin</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.render(<App/>,document.getElementById('root'));
+</script>
+</body>
+</html>
